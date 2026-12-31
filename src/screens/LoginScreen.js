@@ -7,10 +7,11 @@ import {
   StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppButton from '../components/AppButton';
+import AppTextInput from '../components/AppTextInput';
 import {
   colors,
   fontSizes,
@@ -36,11 +37,6 @@ import {
 export default function LoginScreen({ onLogin, onRegister, onBack }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleTogglePassword = () => {
-    setShowPassword((prev) => !prev);
-  };
 
   const handleLogin = () => {
     const trimmedEmail = email.trim();
@@ -102,70 +98,42 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
 
             {/* Form Card */}
             <View style={styles.card}>
-              {/* Email Input */}
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Email</Text>
-                <TextInput
-                  style={styles.input}
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="student@example.com"
-                  placeholderTextColor={colors.mutedText}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  returnKeyType="next"
-                  accessibilityLabel="Email address"
-                />
-              </View>
+              <AppTextInput
+                label="Email"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="student@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                returnKeyType="next"
+                accessibilityLabel="Email address"
+              />
 
-              {/* Password Input with Show/Hide Toggle */}
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Password</Text>
-                <View style={styles.passwordContainer}>
-                  <TextInput
-                    style={styles.passwordInput}
-                    value={password}
-                    onChangeText={setPassword}
-                    placeholder="Enter your password"
-                    placeholderTextColor={colors.mutedText}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="password"
-                    textContentType="password"
-                    returnKeyType="done"
-                    onSubmitEditing={handleLogin}
-                    accessibilityLabel="Password"
-                  />
-                  <TouchableOpacity
-                    onPress={handleTogglePassword}
-                    accessibilityRole="button"
-                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                    style={styles.toggleButton}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.toggleButtonText}>
-                      {showPassword ? 'Hide' : 'Show'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
+              <AppTextInput
+                label="Password"
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Enter your password"
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="password"
+                textContentType="password"
+                returnKeyType="done"
+                onSubmitEditing={handleLogin}
+                accessibilityLabel="Password"
+              />
 
-              {/* Login Button */}
-              <TouchableOpacity
+              <AppButton
+                label="Login"
                 onPress={handleLogin}
-                activeOpacity={0.85}
-                accessibilityRole="button"
                 accessibilityLabel="Log in to RescuePlay"
-                style={styles.loginButton}
-              >
-                <Text style={styles.loginButtonText}>Login</Text>
-              </TouchableOpacity>
+                style={styles.submitButton}
+              />
 
-              {/* Dev notice */}
               <Text style={styles.devNote}>
                 Dev preview: submitting logs form values only (auth not yet connected).
               </Text>
@@ -179,6 +147,7 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
                 accessibilityRole="link"
                 accessibilityLabel="Register for a new RescuePlay account"
                 activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Text style={styles.registerLink}>Register</Text>
               </TouchableOpacity>
@@ -259,62 +228,8 @@ const styles = StyleSheet.create({
     borderColor: colors.borderLight,
     ...shadows.md,
   },
-  fieldGroup: {
-    marginBottom: spacing.lg,
-  },
-  label: {
-    ...typography.label,
-    color: colors.navy,
-    marginBottom: spacing.sm,
-  },
-  input: {
-    height: layout.inputHeight,
-    backgroundColor: colors.background,
-    borderWidth: layout.borderWidth,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    fontSize: fontSizes.md,
-    color: colors.text,
-  },
-  passwordContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: layout.inputHeight,
-    backgroundColor: colors.background,
-    borderWidth: layout.borderWidth,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    paddingLeft: spacing.md,
-    paddingRight: spacing.xs,
-  },
-  passwordInput: {
-    flex: 1,
-    height: '100%',
-    fontSize: fontSizes.md,
-    color: colors.text,
-  },
-  toggleButton: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.sm,
-  },
-  toggleButtonText: {
-    fontSize: fontSizes.sm,
-    fontWeight: fontWeights.semibold,
-    color: colors.primary,
-  },
-  loginButton: {
-    height: layout.buttonHeight,
-    backgroundColor: colors.primary,
-    borderRadius: radii.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
+  submitButton: {
     marginTop: spacing.xs,
-    ...shadows.sm,
-  },
-  loginButtonText: {
-    ...typography.button,
   },
   devNote: {
     ...typography.caption,

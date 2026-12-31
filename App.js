@@ -1,25 +1,27 @@
-import React from 'react';
-import WelcomeScreen from './src/screens/WelcomeScreen';
+import React, { useState } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AuthStack from './src/navigation/AuthStack';
+import AppStack from './src/navigation/AppStack';
 
 /**
  * RescuePlay App Entry Point
  *
- * Renders WelcomeScreen for preview. Navigation callbacks will be
- * connected to the Auth stack in Stage 5.
+ * Mounts NavigationContainer once and switches between AuthStack
+ * and AppStack based on session state.
  */
 export default function App() {
-  const handleLogin = () => {
-    console.log('[App] Navigate to Login screen (Stage 5 placeholder)');
-  };
-
-  const handleRegister = () => {
-    console.log('[App] Navigate to Register screen (Stage 5 placeholder)');
-  };
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   return (
-    <WelcomeScreen
-      onLogin={handleLogin}
-      onRegister={handleRegister}
-    />
+    <SafeAreaProvider>
+      <NavigationContainer>
+        {isAuthenticated ? (
+          <AppStack onLogout={() => setIsAuthenticated(false)} />
+        ) : (
+          <AuthStack onAuthenticated={() => setIsAuthenticated(true)} />
+        )}
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
