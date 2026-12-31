@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import AppButton from '../components/AppButton';
 import AppTextInput from '../components/AppTextInput';
+import { useAuth } from '../context/AuthContext';
 import { isFormValid, validateLoginForm } from '../utils/validation';
 import {
   colors,
@@ -25,20 +26,20 @@ import {
 } from '../theme/theme';
 
 /**
- * LoginScreen — Sign-in form for RescuePlay.
- *
- * Development stage: submitting the form only logs the entered values
- * (authentication is not implemented yet).
+ * LoginScreen — Sign-in form for RescuePlay using local AuthContext.
  *
  * @param {object} props
- * @param {({ email: string, password: string }) => void} [props.onLogin]
+ * @param {(user: object) => void} [props.onLogin]
  * @param {() => void} [props.onRegister]
  * @param {() => void} [props.onBack]
  */
 export default function LoginScreen({ onLogin, onRegister, onBack }) {
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [touched, setTouched] = useState({ email: false, password: false });
+  const [authError, setAuthError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const errors = useMemo(
     () => validateLoginForm({ email, password }),
@@ -48,6 +49,9 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
 
   const handleFieldChange = (field, setter) => (value) => {
     setter(value);
+    if (authError) {
+      setAuthError('');
+    }
     if (!touched[field]) {
       setTouched((prev) => ({ ...prev, [field]: true }));
     }
@@ -57,21 +61,24 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
     setTouched((prev) => ({ ...prev, [field]: true }));
   };
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setTouched({ email: true, password: true });
-    if (!canSubmit) {
+    if (!canSubmit || submitting) {
       return;
     }
 
-    const trimmedEmail = email.trim();
-    // Development-only logging; real authentication is wired in a later stage.
-    console.log('[LoginScreen] Login pressed (dev placeholder):', {
-      email: trimmedEmail,
-      passwordLength: password.length,
-    });
+    setSubmitting(true);
+    setAuthError('');
+    const result = await login({ email, password });
+    setSubmitting(false);
+
+    if (!result.ok) {
+      setAuthError(result.error);
+      return;
+    }
 
     if (typeof onLogin === 'function') {
-      onLogin({ email: trimmedEmail, password });
+      onLogin(result.user);
     }
   };
 
@@ -96,7 +103,6 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.container}>
-            {/* Optional Back button */}
             {typeof onBack === 'function' && (
               <TouchableOpacity
                 onPress={onBack}
@@ -109,7 +115,6 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
               </TouchableOpacity>
             )}
 
-            {/* Header */}
             <View style={styles.header}>
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>RescuePlay</Text>
@@ -120,8 +125,13 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
               </Text>
             </View>
 
-            {/* Form Card */}
             <View style={styles.card}>
+              {authError ? (
+                <View style={styles.errorBanner} accessibilityRole="alert">
+                  <Text style={styles.errorBannerText}>{authError}</Text>
+                </View>
+              ) : null}
+
               <AppTextInput
                 label="Email"
                 value={email}
@@ -159,16 +169,16 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
                 label="Login"
                 onPress={handleLogin}
                 disabled={!canSubmit}
+                loading={submitting}
                 accessibilityLabel="Log in to RescuePlay"
                 style={styles.submitButton}
               />
 
               <Text style={styles.devNote}>
-                Dev preview: submitting logs form values only (auth not yet connected).
+                Local demo auth stored on this device via AsyncStorage.
               </Text>
             </View>
 
-            {/* Register Link */}
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>New here? </Text>
               <TouchableOpacity
@@ -256,6 +266,20 @@ const styles = StyleSheet.create({
     borderWidth: layout.borderWidth,
     borderColor: colors.borderLight,
     ...shadows.md,
+  },
+  errorBanner: {
+    backgroundColor: colors.dangerSoft,
+    borderWidth: layout.borderWidth,
+    borderColor: colors.dangerLight,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  errorBannerText: {
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.medium,
+    color: colors.danger,
   },
   submitButton: {
     marginTop: spacing.xs,

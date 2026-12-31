@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import AppButton from '../components/AppButton';
 import AppTextInput from '../components/AppTextInput';
+import { useAuth } from '../context/AuthContext';
 import { isFormValid, validateRegisterForm } from '../utils/validation';
 import {
   colors,
@@ -25,17 +26,15 @@ import {
 } from '../theme/theme';
 
 /**
- * RegisterScreen — Account creation form for RescuePlay.
- *
- * Development stage: submitting the form only logs the entered values
- * (backend authentication is not implemented yet).
+ * RegisterScreen — Account creation form for RescuePlay using local AuthContext.
  *
  * @param {object} props
- * @param {({ name: string, email: string, password: string, confirmPassword: string }) => void} [props.onRegister]
+ * @param {(user: object) => void} [props.onRegister]
  * @param {() => void} [props.onLogin]
  * @param {() => void} [props.onBack]
  */
 export default function RegisterScreen({ onRegister, onLogin, onBack }) {
+  const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,6 +45,8 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
     password: false,
     confirmPassword: false,
   });
+  const [authError, setAuthError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const errors = useMemo(
     () => validateRegisterForm({ name, email, password, confirmPassword }),
@@ -55,6 +56,9 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
 
   const handleFieldChange = (field, setter) => (value) => {
     setter(value);
+    if (authError) {
+      setAuthError('');
+    }
     if (!touched[field]) {
       setTouched((prev) => ({ ...prev, [field]: true }));
     }
@@ -64,35 +68,29 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
     setTouched((prev) => ({ ...prev, [field]: true }));
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     setTouched({
       name: true,
       email: true,
       password: true,
       confirmPassword: true,
     });
-    if (!canSubmit) {
+    if (!canSubmit || submitting) {
       return;
     }
 
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
+    setSubmitting(true);
+    setAuthError('');
+    const result = await register({ name, email, password });
+    setSubmitting(false);
 
-    // Development-only logging; real authentication is wired in a later stage.
-    console.log('[RegisterScreen] Register pressed (dev placeholder):', {
-      name: trimmedName,
-      email: trimmedEmail,
-      passwordLength: password.length,
-      passwordsMatch: password === confirmPassword,
-    });
+    if (!result.ok) {
+      setAuthError(result.error);
+      return;
+    }
 
     if (typeof onRegister === 'function') {
-      onRegister({
-        name: trimmedName,
-        email: trimmedEmail,
-        password,
-        confirmPassword,
-      });
+      onRegister(result.user);
     }
   };
 
@@ -117,7 +115,6 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.container}>
-            {/* Optional Back button */}
             {typeof onBack === 'function' && (
               <TouchableOpacity
                 onPress={onBack}
@@ -130,7 +127,6 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
               </TouchableOpacity>
             )}
 
-            {/* Header */}
             <View style={styles.header}>
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>RescuePlay</Text>
@@ -141,8 +137,13 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
               </Text>
             </View>
 
-            {/* Form Card */}
             <View style={styles.card}>
+              {authError ? (
+                <View style={styles.errorBanner} accessibilityRole="alert">
+                  <Text style={styles.errorBannerText}>{authError}</Text>
+                </View>
+              ) : null}
+
               <AppTextInput
                 label="Name"
                 value={name}
@@ -210,16 +211,16 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
                 label="Register"
                 onPress={handleRegister}
                 disabled={!canSubmit}
+                loading={submitting}
                 accessibilityLabel="Register a new RescuePlay account"
                 style={styles.submitButton}
               />
 
               <Text style={styles.devNote}>
-                Dev preview: submitting logs form values only (auth not yet connected).
+                Local demo auth stored on this device via AsyncStorage.
               </Text>
             </View>
 
-            {/* Back to Login Link */}
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>Already have an account? </Text>
               <TouchableOpacity
@@ -307,6 +308,20 @@ const styles = StyleSheet.create({
     borderWidth: layout.borderWidth,
     borderColor: colors.borderLight,
     ...shadows.md,
+  },
+  errorBanner: {
+    backgroundColor: colors.dangerSoft,
+    borderWidth: layout.borderWidth,
+    borderColor: colors.dangerLight,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  errorBannerText: {
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.medium,
+    color: colors.danger,
   },
   submitButton: {
     marginTop: spacing.xs,
