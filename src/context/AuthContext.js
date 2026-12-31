@@ -43,6 +43,17 @@ async function writeUsers(users) {
   await AsyncStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
 }
 
+function isValidSession(session) {
+  return Boolean(
+    session &&
+      typeof session === 'object' &&
+      typeof session.id === 'string' &&
+      session.id.trim() &&
+      typeof session.email === 'string' &&
+      session.email.trim()
+  );
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -53,11 +64,26 @@ export function AuthProvider({ children }) {
     async function restoreSession() {
       try {
         const rawSession = await AsyncStorage.getItem(SESSION_STORAGE_KEY);
-        if (rawSession && isMounted) {
-          setUser(JSON.parse(rawSession));
+        if (!rawSession) {
+          return;
+        }
+
+        const parsed = JSON.parse(rawSession);
+        if (isValidSession(parsed)) {
+          if (isMounted) {
+            setUser(sanitizeUser(parsed));
+          }
+        } else {
+          // Clear invalid/corrupted session entry safely
+          await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
         }
       } catch (err) {
         console.warn('[AuthContext] Failed to restore session:', err);
+        try {
+          await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+        } catch (_) {
+          // Ignore cleanup error
+        }
       } finally {
         if (isMounted) {
           setIsLoading(false);
