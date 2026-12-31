@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import AppButton from '../components/AppButton';
 import AppTextInput from '../components/AppTextInput';
+import { isFormValid, validateRegisterForm } from '../utils/validation';
 import {
   colors,
   fontSizes,
@@ -39,8 +40,41 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [touched, setTouched] = useState({
+    name: false,
+    email: false,
+    password: false,
+    confirmPassword: false,
+  });
+
+  const errors = useMemo(
+    () => validateRegisterForm({ name, email, password, confirmPassword }),
+    [name, email, password, confirmPassword]
+  );
+  const canSubmit = isFormValid(errors);
+
+  const handleFieldChange = (field, setter) => (value) => {
+    setter(value);
+    if (!touched[field]) {
+      setTouched((prev) => ({ ...prev, [field]: true }));
+    }
+  };
+
+  const handleFieldBlur = (field) => () => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
 
   const handleRegister = () => {
+    setTouched({
+      name: true,
+      email: true,
+      password: true,
+      confirmPassword: true,
+    });
+    if (!canSubmit) {
+      return;
+    }
+
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
 
@@ -112,7 +146,9 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
               <AppTextInput
                 label="Name"
                 value={name}
-                onChangeText={setName}
+                onChangeText={handleFieldChange('name', setName)}
+                onBlur={handleFieldBlur('name')}
+                error={touched.name ? errors.name : ''}
                 placeholder="Your full name"
                 autoCapitalize="words"
                 autoComplete="name"
@@ -124,7 +160,9 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
               <AppTextInput
                 label="Email"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={handleFieldChange('email', setEmail)}
+                onBlur={handleFieldBlur('email')}
+                error={touched.email ? errors.email : ''}
                 placeholder="student@example.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -138,7 +176,9 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
               <AppTextInput
                 label="Password"
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={handleFieldChange('password', setPassword)}
+                onBlur={handleFieldBlur('password')}
+                error={touched.password ? errors.password : ''}
                 placeholder="Create a password"
                 secureTextEntry
                 autoCapitalize="none"
@@ -152,7 +192,9 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
               <AppTextInput
                 label="Confirm Password"
                 value={confirmPassword}
-                onChangeText={setConfirmPassword}
+                onChangeText={handleFieldChange('confirmPassword', setConfirmPassword)}
+                onBlur={handleFieldBlur('confirmPassword')}
+                error={touched.confirmPassword ? errors.confirmPassword : ''}
                 placeholder="Re-enter your password"
                 secureTextEntry
                 autoCapitalize="none"
@@ -167,6 +209,7 @@ export default function RegisterScreen({ onRegister, onLogin, onBack }) {
               <AppButton
                 label="Register"
                 onPress={handleRegister}
+                disabled={!canSubmit}
                 accessibilityLabel="Register a new RescuePlay account"
                 style={styles.submitButton}
               />

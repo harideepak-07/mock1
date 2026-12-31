@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import AppButton from '../components/AppButton';
 import AppTextInput from '../components/AppTextInput';
+import { isFormValid, validateLoginForm } from '../utils/validation';
 import {
   colors,
   fontSizes,
@@ -37,8 +38,31 @@ import {
 export default function LoginScreen({ onLogin, onRegister, onBack }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [touched, setTouched] = useState({ email: false, password: false });
+
+  const errors = useMemo(
+    () => validateLoginForm({ email, password }),
+    [email, password]
+  );
+  const canSubmit = isFormValid(errors);
+
+  const handleFieldChange = (field, setter) => (value) => {
+    setter(value);
+    if (!touched[field]) {
+      setTouched((prev) => ({ ...prev, [field]: true }));
+    }
+  };
+
+  const handleFieldBlur = (field) => () => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
 
   const handleLogin = () => {
+    setTouched({ email: true, password: true });
+    if (!canSubmit) {
+      return;
+    }
+
     const trimmedEmail = email.trim();
     // Development-only logging; real authentication is wired in a later stage.
     console.log('[LoginScreen] Login pressed (dev placeholder):', {
@@ -101,7 +125,9 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
               <AppTextInput
                 label="Email"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={handleFieldChange('email', setEmail)}
+                onBlur={handleFieldBlur('email')}
+                error={touched.email ? errors.email : ''}
                 placeholder="student@example.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -115,7 +141,9 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
               <AppTextInput
                 label="Password"
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={handleFieldChange('password', setPassword)}
+                onBlur={handleFieldBlur('password')}
+                error={touched.password ? errors.password : ''}
                 placeholder="Enter your password"
                 secureTextEntry
                 autoCapitalize="none"
@@ -130,6 +158,7 @@ export default function LoginScreen({ onLogin, onRegister, onBack }) {
               <AppButton
                 label="Login"
                 onPress={handleLogin}
+                disabled={!canSubmit}
                 accessibilityLabel="Log in to RescuePlay"
                 style={styles.submitButton}
               />
